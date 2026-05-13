@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geography Sniper | UA Edition</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a1a; color: white; overflow: hidden; }
+        #ui-panel { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(0,0,0,0.8); padding: 15px 30px; border-radius: 50px; border: 2px solid #00ffcc; text-align: center; box-shadow: 0 0 20px rgba(0,255,204,0.3); }
+        #map { height: 100vh; width: 100vw; cursor: crosshair; }
+        h1 { margin: 0; font-size: 24px; color: #00ffcc; }
+        #stats { font-weight: bold; margin-top: 5px; }
+        .btn-next { margin-top: 10px; padding: 8px 20px; background: #00ffcc; border: none; border-radius: 5px; cursor: pointer; display: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="ui-panel">
+        <h1 id="target-name">Завантаження...</h1>
+        <div id="stats">Очки: 0 | Спроба: 1/5</div>
+        <button class="btn-next" id="next-btn" onclick="nextRound()">Наступна ціль</button>
+    </div>
+
+    <div id="map"></div>
+
+    <script>
+        // База даних локацій
+        const locations = [
+            { name: "Дніпро-Арена (Дніпро)", lat: 48.4601, lng: 35.0340 },
+            { name: "Стадіон Народовий (Варшава)", lat: 52.2395, lng: 21.0458 },
+            { name: "Ейфелева Вежа (Париж)", lat: 48.8584, lng: 2.2945 },
+            { name: "Стадіон Сантьяго Бернабеу (Мадрид)", lat: 40.4531, lng: -3.6883 },
+            { name: "Бурдж Халіфа (Дубай)", lat: 25.1972, lng: 55.2744 }
+        ];
+
+        let currentRound = 0;
+        let score = 0;
+        let map, targetMarker, line;
+
+        // Ініціалізація карти
+        function initMap() {
+            map = L.map('map', {
+                center: [40, 20],
+                zoom: 3,
+                minZoom: 2
+            });
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            map.on('click', onMapClick);
+            updateTarget();
+        }
+
+        function updateTarget() {
+            document.getElementById('target-name').innerText = "Знайди: " + locations[currentRound].name;
+            document.getElementById('next-btn').style.display = 'none';
+        }
+
+        function onMapClick(e) {
+            if (document.getElementById('next-btn').style.display === 'block') return;
+
+            const target = locations[currentRound];
+            const distance = map.distance(e.latlng, [target.lat, target.lng]) / 1000; // в км
+            
+            // Малюємо результат
+            targetMarker = L.marker([target.lat, target.lng]).addTo(map).bindPopup("Справжнє місце!").openPopup();
+            line = L.polyline([e.latlng, [target.lat, target.lng]], {color: '#00ffcc', dashArray: '5, 10'}).addTo(map);
+            
+            // Рахуємо бали (чим ближче, тим більше, макс 1000)
+            const roundScore = Math.max(0, Math.round(1000 - (distance * 0.5)));
+            score += roundScore;
+
+            document.getElementById('stats').innerText = `Очки: ${score} | Відстань: ${distance.toFixed(1)} км`;
+            document.getElementById('next-btn').style.display = 'inline-block';
+        }
+
+        function nextRound() {
+            currentRound++;
+            if (currentRound >= locations.length) {
+                alert("Гру закінчено! Твій фінальний рахунок: " + score);
+                location.reload();
+                return;
+            }
+            
+            if (targetMarker) map.removeLayer(targetMarker);
+            if (line) map.removeLayer(line);
+            map.setView([40, 20], 3);
+            updateTarget();
+        }
+
+        window.onload = initMap;
+    </script>
+</body>
+</html>
